@@ -1,0 +1,27 @@
+# Goal
+float32 hover_x  # 悬停点X坐标
+float32 hover_y  # 悬停点Y坐标
+float32 hover_z  # 悬停点Z坐标
+float32 grab_area_offset_x  # 抓取区域中心相对悬停点X偏移
+float32 grab_area_offset_y  # 抓取区域中心相对悬停点Y偏移
+float32 grab_area_offset_z  # 抓取区域中心相对悬停点Z偏移
+float32 approach_altitude  # 接近高度（默认1.0m）
+float32 grab_altitude  # 抓取高度（默认0.3m）
+float32 lift_altitude  # 提升高度（默认0.6m）
+float32 return_altitude  # 返回高度（默认5.0m）
+uint8 max_retry  # 最大重试次数（默认2）
+---
+# Result
+bool success  # 是否成功抓取
+string message  # 结果消息
+uint8 retry_count  # 实际重试次数
+---
+# Feedback
+uint8 current_step  # 当前步骤 (1-10)
+string step_description  # 步骤描述
+float32 current_altitude  # 当前高度
+float32 target_x  # 目标X坐标
+float32 target_y  # 目标Y坐标
+bool ball_detected  # 是否检测到球
+bool in_gripper_zone  # 是否在夹取区域
+string status_message  # 状态消息

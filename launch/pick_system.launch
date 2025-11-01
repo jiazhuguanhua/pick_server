@@ -1,0 +1,52 @@
+<?xml version="1.0"?>
+<launch>
+    <!-- ========== 参数配置 ========== -->
+    
+    <!-- Pick Server 参数 -->
+    <arg name="control_rate" default="20.0"/>
+    <arg name="position_tolerance" default="0.1"/>
+    <arg name="max_velocity" default="0.5"/>
+    
+    <!-- Gripper Controller 参数 -->
+    <arg name="gripper_port" default="/dev/ttyUSB0"/>
+    <arg name="gripper_baudrate" default="115200"/>
+    
+    <!-- Cam Tracker 参数 -->
+    <arg name="camera_topic" default="/usb_cam/image_raw"/>
+    <arg name="confidence_threshold" default="0.5"/>
+    <arg name="gripper_zone_y_ratio" default="0.6"/>
+    <arg name="auto_start" default="false"/>
+    
+    <!-- ========== 节点启动 ========== -->
+    
+    <!-- 1. Gripper Controller -->
+    <node name="gripper_controller_node" pkg="gripper_controller" type="gripper_controller_node.py" output="screen">
+        <param name="serial_port" value="$(arg gripper_port)"/>
+        <param name="baudrate" value="$(arg gripper_baudrate)"/>
+    </node>
+    
+    <!-- 2. Ball Tracker (Cam Tracker) -->
+    <node name="ball_tracker_node" pkg="cam_tracker" type="ball_tracker_node.py" output="screen">
+        <param name="camera_topic" value="$(arg camera_topic)"/>
+        <param name="confidence_threshold" value="$(arg confidence_threshold)"/>
+        <param name="gripper_zone_y_ratio" value="$(arg gripper_zone_y_ratio)"/>
+        <param name="auto_start" value="$(arg auto_start)"/>
+    </node>
+    
+    <!-- 3. Pick Server -->
+    <node name="pick_server_node" pkg="pick_server" type="pick_server_node.py" output="screen">
+        <param name="control_rate" value="$(arg control_rate)"/>
+        <param name="position_tolerance" value="$(arg position_tolerance)"/>
+        <param name="max_velocity" value="$(arg max_velocity)"/>
+    </node>
+    
+    <!-- ========== 可选: 可视化节点 ========== -->
+    <!-- 取消注释以启动可视化 -->
+    <!--
+    <node name="visualizer_node" pkg="cam_tracker" type="visualizer_node.py" output="screen">
+        <param name="camera_topic" value="$(arg camera_topic)"/>
+        <param name="gripper_zone_y_ratio" value="$(arg gripper_zone_y_ratio)"/>
+    </node>
+    -->
+
+</launch>
