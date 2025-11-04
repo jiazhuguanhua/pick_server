@@ -107,6 +107,10 @@ class PickServerNode:
         self.latest_detection = None
         
         # ========== ROS参数 ==========
+        # 命名空间前缀（用于多机或区分实例），例如 /iris_0
+        # 可通过参数 ~ns_prefix 覆盖，传空字符串可使用全局话题
+        self.ns_prefix = rospy.get_param('~ns_prefix', '/iris_0')
+
         self.control_rate = rospy.get_param('~control_rate', CONTROL_RATE)
         self.position_tolerance = rospy.get_param('~position_tolerance', POSITION_TOLERANCE)
         self.max_velocity = rospy.get_param('~max_velocity', MAX_VELOCITY)
@@ -114,6 +118,19 @@ class PickServerNode:
         rospy.loginfo(f"⚙️  控制频率: {self.control_rate} Hz")
         rospy.loginfo(f"⚙️  位置容差: {self.position_tolerance} m")
         rospy.loginfo(f"⚙️  最大速度: {self.max_velocity} m/s")
+        rospy.loginfo(f"🧭  命名空间前缀: '{self.ns_prefix}'")
+        
+        # 规范化并拼接命名空间前缀与相对话题名
+        def _ns_join(prefix, topic):
+            if not prefix:
+                # 无前缀，返回以 / 开头的话题
+                return topic if topic.startswith('/') else '/' + topic
+            # 去掉多余的斜杠
+            p = prefix if prefix.startswith('/') else '/' + prefix
+            p = p[:-1] if p.endswith('/') else p
+            t = topic[1:] if topic.startswith('/') else topic
+            return f"{p}/{t}"
+        self._ns_join = _ns_join
         
         # ========== 初始化Action客户端 ==========
         rospy.loginfo("🔌 连接 Action 客户端...")
@@ -139,26 +156,26 @@ class PickServerNode:
         rospy.loginfo("✅ cam_tracker/single_detection 已连接")
         
         # MAVROS服务
-        rospy.wait_for_service('/mavros/cmd/arming', timeout=10.0)
-        self.arming_client = rospy.ServiceProxy('/mavros/cmd/arming', CommandBool)
+        rospy.wait_for_service(self._ns_join(self.ns_prefix, 'mavros/cmd/arming'), timeout=10.0)
+        self.arming_client = rospy.ServiceProxy(self._ns_join(self.ns_prefix, 'mavros/cmd/arming'), CommandBool)
         rospy.loginfo("✅ mavros/cmd/arming 已连接")
         
-        rospy.wait_for_service('/mavros/set_mode', timeout=10.0)
-        self.set_mode_client = rospy.ServiceProxy('/mavros/set_mode', SetMode)
+        rospy.wait_for_service(self._ns_join(self.ns_prefix, 'mavros/set_mode'), timeout=10.0)
+        self.set_mode_client = rospy.ServiceProxy(self._ns_join(self.ns_prefix, 'mavros/set_mode'), SetMode)
         rospy.loginfo("✅ mavros/set_mode 已连接")
         
         # ========== 初始化订阅器 ==========
         rospy.loginfo("📡 初始化订阅器...")
         
         self.state_sub = rospy.Subscriber(
-            '/mavros/state',
+            self._ns_join(self.ns_prefix, 'mavros/state'),
             State,
             self._state_callback,
             queue_size=10
         )
         
         self.local_position_sub = rospy.Subscriber(
-            '/mavros/local_position/pose',
+            self._ns_join(self.ns_prefix, 'mavros/local_position/pose'),
             PoseStamped,
             self._position_callback,
             queue_size=10
@@ -175,7 +192,7 @@ class PickServerNode:
         rospy.loginfo("📡 初始化发布器...")
         
         self.setpoint_pub = rospy.Publisher(
-            '/mavros/setpoint_position/local',
+            self._ns_join(self.ns_prefix, 'mavros/setpoint_position/local'),
             PoseStamped,
             queue_size=10
         )
